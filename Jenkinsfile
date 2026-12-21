@@ -13,8 +13,8 @@ pipeline {
         EC2_HOST         = '51.21.192.153'
         // --------------------
 
-        IMAGE_TAG        = "${env.BUILD_NUMBER}"
-        FULL_IMAGE       = "${DOCKERHUB_USER}/${IMAGE_NAME}"
+        IMAGE_TAG        = 'sanjinitag'
+        FULL_IMAGE       = 'sanjiniimage'
     }
 
     options {
