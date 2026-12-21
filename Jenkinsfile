@@ -52,8 +52,8 @@ pipeline {
             steps {
                 withCredentials([usernamePassword(
                     credentialsId: 'dockerhub-creds',
-                    usernameVariable: 'DH_USER',
-                    passwordVariable: 'DH_PASS')]) {
+                    usernameVariable: 'sanjini09',
+                    passwordVariable: 'dckr_pat__vdFrNbJbvnL13Zwgy4LMGyCjkI')]) {
                     sh '''
                         echo "$DH_PASS" | docker login -u "$DH_USER" --password-stdin
                         docker push ${FULL_IMAGE}:${IMAGE_TAG}
