@@ -13,8 +13,8 @@ pipeline {
         EC2_HOST         = '51.21.192.153'
         // --------------------
 
-        IMAGE_TAG        = 'sanjinitag'
-        FULL_IMAGE       = 'sanjiniimage'
+        IMAGE_TAG = 'latest'
+        FULL_IMAGE = 'sanjini09/business-catalyzer'
     }
 
     options {
