@@ -10,7 +10,7 @@ pipeline {
         CONTAINER_PORT   = '3000'   // port your app listens on inside the container
                                     // (Node: 3000, Flask: 5000, Django/FastAPI: 8000, Spring Boot: 8080)
         EC2_USER         = 'ubuntu' // 'ec2-user' for Amazon Linux
-        EC2_HOST         = '51.21.192.153'
+        EC2_HOST         = 'YOUR_EC2_PUBLIC_IP'
         // --------------------
 
         IMAGE_TAG = 'latest'
