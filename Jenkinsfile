@@ -2,19 +2,11 @@ pipeline {
     agent any
 
     environment {
-        // ---- EDIT THESE ----
-        DOCKERHUB_USER   = 'sanjini09'
-        IMAGE_NAME       = 'business-catalyzer'
-        CONTAINER_NAME   = 'business-catalyzer'
-        HOST_PORT        = '80'     // port exposed on the EC2 instance
-        CONTAINER_PORT   = '3000'   // port your app listens on inside the container
-                                    // (Node: 3000, Flask: 5000, Django/FastAPI: 8000, Spring Boot: 8080)
-        EC2_USER         = 'ubuntu' // 'ec2-user' for Amazon Linux
-        EC2_HOST         = 'YOUR_EC2_PUBLIC_IP'
-        // --------------------
-
+        DOCKERHUB_USER = 'sanjini09'
+        EC2_USER = 'ubuntu'
+        EC2_HOST = '13.60.52.161'
         IMAGE_TAG = 'latest'
-        FULL_IMAGE = 'sanjini09/business-catalyzer'
+        PROJECT_DIR = '/home/ubuntu/Business_Catalyzer'
     }
 
     options {
@@ -24,40 +16,37 @@ pipeline {
     }
 
     stages {
-
         stage('Checkout') {
             steps {
+                echo 'Downloading project from GitHub'
                 git branch: 'main',
                     url: 'https://github.com/Varsha-Sivakumar/Business_Catalyzer.git'
-                    // If the repo is private, add: credentialsId: 'github-creds'
             }
         }
 
-        stage('Build Docker Image') {
+        stage('Build Docker Images') {
             steps {
+                echo 'Building frontend and backend images'
                 sh '''
-                 docker compose build
+                    docker compose build backend frontend
                 '''
             }
         }
 
-        // Optional: uncomment and adapt to your stack
-        // stage('Test') {
-        //     steps {
-        //         sh 'docker run --rm ${FULL_IMAGE}:${IMAGE_TAG} npm test'
-        //     }
-        // }
-
-        stage('Push to Docker Hub') {
+        stage('Docker Hub Login and Push') {
             steps {
                 withCredentials([usernamePassword(
                     credentialsId: 'dockerhub-creds',
                     usernameVariable: 'DH_USER',
-                    passwordVariable: 'DH_PASS')]) {
+                    passwordVariable: 'DH_PASS'
+                )]) {
                     sh '''
-                        echo "$DH_PASS" | docker login -u "$DH_USER" --password-stdin
-                        docker push ${FULL_IMAGE}:${IMAGE_TAG}
-                        docker push ${FULL_IMAGE}:latest
+                        set -e
+                        echo "$DH_PASS" | docker login \
+                            -u "$DH_USER" \
+                            --password-stdin
+
+                        docker compose push backend frontend
                         docker logout
                     '''
                 }
@@ -68,16 +57,14 @@ pipeline {
             steps {
                 sshagent(credentials: ['ec2-ssh-key']) {
                     sh '''
-                        ssh -o StrictHostKeyChecking=no ${EC2_USER}@${EC2_HOST} "
+                        set -e
+                        ssh -o StrictHostKeyChecking=no \
+                            ${EC2_USER}@${EC2_HOST} "
                             set -e
-                            docker pull ${FULL_IMAGE}:${IMAGE_TAG}
-                            docker stop ${CONTAINER_NAME} || true
-                            docker rm ${CONTAINER_NAME} || true
-                            docker run -d \
-                                --name ${CONTAINER_NAME} \
-                                --restart unless-stopped \
-                                -p ${HOST_PORT}:${CONTAINER_PORT} \
-                                ${FULL_IMAGE}:${IMAGE_TAG}
+                            cd ${PROJECT_DIR}
+                            git pull origin main
+                            docker compose pull backend frontend
+                            docker compose up -d
                             docker image prune -f
                         "
                     '''
@@ -88,9 +75,11 @@ pipeline {
         stage('Health Check') {
             steps {
                 sh '''
-                    sleep 10
-                    curl -f --retry 5 --retry-delay 5 http://${EC2_HOST}:${HOST_PORT}/ || \
-                      (echo "Health check failed" && exit 1)
+                    echo "Checking application..."
+                    sleep 15
+                    curl -f --retry 5 --retry-delay 5 \
+                        http://${EC2_HOST}/
+                    echo "Application is running successfully!"
                 '''
             }
         }
@@ -101,10 +90,10 @@ pipeline {
             sh 'docker image prune -f || true'
         }
         success {
-            echo "Deployed ${FULL_IMAGE}:${IMAGE_TAG} to http://${EC2_HOST}:${HOST_PORT}"
+            echo 'Business Catalyzer deployed successfully!'
         }
         failure {
-            echo 'Pipeline failed. Check the stage logs above.'
+            echo 'Deployment failed. Check Jenkins console output.'
         }
     }
 }
